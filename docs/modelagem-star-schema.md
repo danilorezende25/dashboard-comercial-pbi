@@ -3,27 +3,17 @@
 ## Diagrama do Modelo
 
 ```
-                        ┌─────────────────┐
-                        │   dCalendario   │  ← dimensão de tempo compartilhada
-                        │   (isKey: Id Data)│
-                        └────────┬────────┘
-                      ativo/      └──── ativo (data)
-                  (Data Pedido)         │
-                        │               │
-              ┌─────────┴────────┐  ┌───┴──────┐
-              │    fVendas       │  │  fMetas  │
-              │  (fato central)  │  │(fato sec.)│
-              └─────────┬────────┘  └───┬──────┘
-                        │               │
-          ┌─────────────┼───────────────┘
-          │             │
-    ┌─────┴──┐   ┌──────┴──────┐   ┌───────────┐
-    │dProdutos│  │ dVendedores │   │ dClientes │
-    └─────────┘  └─────────────┘   └───────────┘
-    ┌─────────┐  ┌─────────────┐   ┌───────────┐
-    │dUnidades│  │   dStatus   │   │ dPagamento│
-    └─────────┘  └─────────────┘   └───────────┘
+    dProdutos   dVendedores   dClientes   dCalendario
+        │            │            │            │
+        └────────────┴────────────┴────────────┘
+                                  │
+                             fVendas (FATO)
+                                  │
+                     ┌────────────┴────────────┐
+                  dUnidades   dStatus      dPagamento
 ```
+
+**Padrão:** Star Schema com 1 fato (`fVendas`) e 7 dimensões.
 
 ## Tabelas
 
@@ -48,18 +38,6 @@ Fonte: `Vendas.xlsx` → aba `fVendas`
 | Despesa Unit | int64 | Despesa unitária |
 | Impostos Unit | double | Impostos por unidade |
 | Comissão Unit | double | Comissão por unidade |
-
----
-
-### Tabela Fato: `fMetas` (fato secundário)
-
-Fonte: Pasta de arquivos `.xlsx` com unpivot de colunas mensais
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| data | dateTime | FK para dCalendario (mês/ano) |
-| Id Vendedor | int64 | FK para dVendedores |
-| Valor Meta | double | Meta do vendedor no período |
 
 ---
 
@@ -163,10 +141,7 @@ Marca datas até a última com venda — usada para limitar YTD.
 | 3 | fVendas | Id Status | dStatus | Id Status | N:1 | ✅ | Único |
 | 4 | fVendas | Id Produto | dProdutos | Id Produto | N:1 | ✅ | Único |
 | 5 | fVendas | Id Vendedor | dVendedores | Id Vendedor | N:1 | ✅ | Único |
-| 6 | fVendas | **Data Pedido** | dCalendario | Id Data | N:1 | ✅ **ativo** | Único |
-| 7 | fVendas | **Data Envio** | dCalendario | Id Data | N:1 | ❌ **inativo** | Único |
-| 8 | fVendas | Id Pgto | dPagamento | Id Pagamento | N:1 | ✅ | Único |
-| 9 | fMetas | Id Vendedor | dVendedores | Id Vendedor | N:1 | ✅ | Único |
-| 10 | fMetas | data | dCalendario | Id Data | N:1 | ✅ | Único |
+| 6 | fVendas | Data Pedido | dCalendario | Id Data | N:1 | ✅ | Único |
+| 7 | fVendas | Id Pgto | dPagamento | Id Pagamento | N:1 | ✅ | Único |
 
-> **Nota:** O relacionamento inativo (Data Envio ↔ dCalendario) pode ser ativado pontualmente com `USERELATIONSHIP()` para análises por data de envio.
+> Todos os relacionamentos são N:1 no sentido fato → dimensão com cross-filter single-direction.
