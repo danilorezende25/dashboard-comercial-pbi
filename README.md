@@ -68,7 +68,17 @@ Visão temporal com gráfico combinado (barras + linha) exibindo Faturamento, Re
 ![Modelagem Star Schema](./docs/screenshots/03-modelagem-star-schema.png)
 
 **O que esta imagem mostra:**
-Diagrama do modelo de dados no Power BI Desktop com as tabelas fato (`fVendas`, `fMetas`), as dimensões (`dCalendario`, `dProdutos`, `dVendedores`, `dClientes`, `dUnidades`, `dStatus`, `dPagamento`) e todos os relacionamentos, incluindo o relacionamento inativo entre `fVendas[Data Envio]` e `dCalendario`.
+Diagrama do modelo de dados no Power BI Desktop implementando um **Constellation Schema** — dois fatos compartilhando as mesmas dimensões:
+
+- **`fVendas`** (fato principal): granularidade por item de pedido; contém colunas de valor unitário, custo, impostos, comissão e despesa, além das FKs para todas as dimensões
+- **`fMetas`** (fato de metas): granularidade mensal por vendedor; conectado a `dCalendario` pela data e a `dVendedores` pelo `Id Vendedor`
+- **`dCalendario`**: dimensão de tempo gerada via DAX com `CALENDAR()`, marcada como tabela de datas; inclui a coluna calculada `Datas com Venda` que limita o YTD à última data real com dados (evita acúmulo de dias futuros)
+- **`dProdutos`**: hierarquia Categoria → Produto, com campo `Marca`
+- **`dVendedores`**: cadastro de vendedores com URL de foto — usado para exibir avatares nos visuais HTML
+- **`dClientes`**: segmentação geográfica por Cidade e Estado
+- **`dUnidades`**, **`dStatus`**, **`dPagamento`**: dimensões de suporte para filtragem por filial, status do pedido e forma de pagamento
+
+Todos os 9 relacionamentos ativos são N:1 no sentido fato → dimensão, com cross-filter single-direction (exceto onde `CROSSFILTER` é aplicado explicitamente via DAX).
 
 ---
 
